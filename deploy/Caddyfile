@@ -1,0 +1,15 @@
+# Production / staging edge configuration.
+# Local verification uses Caddyfile.local (see docker-compose.local.yml).
+
+{
+	# ACME email for certificate issuance + renewal (must be non-empty).
+	email {$ACME_EMAIL}
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$DOMAIN} {
+	import Caddyfile.routes
+}

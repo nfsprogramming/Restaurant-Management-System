@@ -1,0 +1,355 @@
+{
+    "root_group": {
+        "checks": {
+            "login 200": {
+                "name": "login 200",
+                "path": "::login 200",
+                "id": "48b06dc5cde7f6ebb606ad7da726a2a5",
+                "passes": 120,
+                "fails": 0
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "S2 menu browse": {
+                "checks": {
+                    "menu 200": {
+                        "name": "menu 200",
+                        "path": "::S2 menu browse::menu 200",
+                        "id": "7193a1b318afe4ec8124b835228959ef",
+                        "passes": 1862,
+                        "fails": 0
+                    }
+                },
+                "name": "S2 menu browse",
+                "path": "::S2 menu browse",
+                "id": "4b39c754f8c08d2e3755e196db6c5161",
+                "groups": {}
+            },
+            "S1 dashboard": {
+                "id": "6fedffee767517283051027ec27c1f19",
+                "groups": {},
+                "checks": {
+                        "dashboard 200": {
+                            "name": "dashboard 200",
+                            "path": "::S1 dashboard::dashboard 200",
+                            "id": "7b75fa55db5f15876ea6f37574e2df21",
+                            "passes": 1468,
+                            "fails": 0
+                        }
+                    },
+                "name": "S1 dashboard",
+                "path": "::S1 dashboard"
+            },
+            "S3 order creation": {
+                "name": "S3 order creation",
+                "path": "::S3 order creation",
+                "id": "0ce8aebcf201262dd7c33069bf754e30",
+                "groups": {},
+                "checks": {
+                        "available tables 200": {
+                            "id": "c9d02f3628788c3f50b56e1eb1e7b00e",
+                            "passes": 2365,
+                            "fails": 0,
+                            "name": "available tables 200",
+                            "path": "::S3 order creation::available tables 200"
+                        },
+                        "order created": {
+                            "id": "32b9156e9a545c410b59b4456a50d690",
+                            "passes": 743,
+                            "fails": 933,
+                            "name": "order created",
+                            "path": "::S3 order creation::order created"
+                        },
+                        "order created on retry": {
+                            "name": "order created on retry",
+                            "path": "::S3 order creation::order created on retry",
+                            "id": "38e8b5b1885c0e93ddd26fca634bd708",
+                            "passes": 281,
+                            "fails": 550
+                        }
+                    }
+            },
+            "S4 kitchen ops": {
+                "checks": {
+                    "kitchen queue 200": {
+                        "fails": 0,
+                        "name": "kitchen queue 200",
+                        "path": "::S4 kitchen ops::kitchen queue 200",
+                        "id": "5161c62c487a09bee8e0a0230aee9fe7",
+                        "passes": 1375
+                    },
+                    "status advance ok or raced": {
+                        "name": "status advance ok or raced",
+                        "path": "::S4 kitchen ops::status advance ok or raced",
+                        "id": "63c0b56c053799b0423630bd46102528",
+                        "passes": 1375,
+                        "fails": 0
+                    }
+                },
+                "name": "S4 kitchen ops",
+                "path": "::S4 kitchen ops",
+                "id": "ebca85a1d938b152343e6d6687cc174c",
+                "groups": {}
+            },
+            "S5 billing payment": {
+                "name": "S5 billing payment",
+                "path": "::S5 billing payment",
+                "id": "1648271bb04fc9e96c9bc8ffa91794ab",
+                "groups": {},
+                "checks": {
+                        "orders list 200": {
+                            "name": "orders list 200",
+                            "path": "::S5 billing payment::orders list 200",
+                            "id": "8647887f2bbaa0d6c8907143c984231e",
+                            "passes": 1436,
+                            "fails": 0
+                        },
+                        "bill 200": {
+                            "name": "bill 200",
+                            "path": "::S5 billing payment::bill 200",
+                            "id": "c50fa0edae3ab76111b741b0456cdd89",
+                            "passes": 1435,
+                            "fails": 0
+                        },
+                        "payment ok or already paid": {
+                            "id": "9742f3ac46037adbb46e99b565742928",
+                            "passes": 1435,
+                            "fails": 0,
+                            "name": "payment ok or already paid",
+                            "path": "::S5 billing payment::payment ok or already paid"
+                        }
+                    }
+            },
+            "S7 notifications": {
+                "groups": {},
+                "checks": {
+                        "notifications 200": {
+                            "name": "notifications 200",
+                            "path": "::S7 notifications::notifications 200",
+                            "id": "48672a21e422c0377773e09af0bd4561",
+                            "passes": 500,
+                            "fails": 0
+                        },
+                        "read-all ok": {
+                            "name": "read-all ok",
+                            "path": "::S7 notifications::read-all ok",
+                            "id": "59ad8ef110593af0176bb17626f70ffe",
+                            "passes": 119,
+                            "fails": 0
+                        }
+                    },
+                "name": "S7 notifications",
+                "path": "::S7 notifications",
+                "id": "2aa4d7ffb2941ab5744e61d71a1ccc79"
+            },
+            "S6 reports": {
+                "checks": {
+                    "login 200": {
+                        "id": "f4951ae9a6fc522f5795b75802ada494",
+                        "passes": 112,
+                        "fails": 0,
+                        "name": "login 200",
+                        "path": "::S6 reports::login 200"
+                    },
+                    "sales report 200": {
+                        "path": "::S6 reports::sales report 200",
+                        "id": "a473deac2d4b68fe198ef156a7dbe032",
+                        "passes": 457,
+                        "fails": 0,
+                        "name": "sales report 200"
+                    }
+                },
+                "name": "S6 reports",
+                "path": "::S6 reports",
+                "id": "7103be11dc165d38c3fd7b9e78772e6d",
+                "groups": {}
+            }
+        }
+    },
+    "metrics": {
+        "http_req_duration": {
+            "max": 3906.2025,
+            "p(90)": 974.5957600000002,
+            "p(95)": 1392.7892199999992,
+            "avg": 374.30352051849974,
+            "min": 1.0337,
+            "med": 200.9229,
+            "thresholds": {
+                "p(95)<2000": false,
+                "p(99)<5000": false
+            }
+        },
+        "data_sent": {
+            "count": 6627712,
+            "rate": 9955.292992609777
+        },
+        "dashboard_latency": {
+            "min": 76,
+            "med": 341,
+            "max": 3154,
+            "p(90)": 1348.2000000000003,
+            "p(95)": 1858.999999999999,
+            "avg": 565.1464935064935,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_receiving": {
+            "p(95)": 28.173039999999997,
+            "avg": 4.444657991442234,
+            "min": 0,
+            "med": 0,
+            "max": 596.1845,
+            "p(90)": 12.01990000000001
+        },
+        "vus_max": {
+            "value": 120,
+            "min": 120,
+            "max": 120
+        },
+        "group_duration": {
+            "avg": 1183.273009658669,
+            "min": 4.1971,
+            "med": 731.2531,
+            "max": 7099.0006,
+            "p(90)": 2858.24174,
+            "p(95)": 3436.329969999998
+        },
+        "http_req_failed": {
+            "passes": 2080,
+            "fails": 17785,
+            "value": 0.10470677070224012
+        },
+        "http_req_waiting": {
+            "med": 195.8261,
+            "max": 3906.2025,
+            "p(90)": 967.9186000000027,
+            "p(95)": 1379.5679399999997,
+            "avg": 369.84267420588935,
+            "min": 1.0337
+        },
+        "checks": {
+            "passes": 15083,
+            "fails": 1483,
+            "value": 0.9104792949414463
+        },
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 3.0306,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.0038113113516234603
+        },
+        "server_error": {
+            "passes": 0,
+            "fails": 7242,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_sending": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.01618832116788321,
+            "min": 0,
+            "med": 0,
+            "max": 5.2204
+        },
+        "iterations": {
+            "count": 9463,
+            "rate": 14.214096446717406
+        },
+        "payment_latency": {
+            "p(95)": 1596.0999999999997,
+            "avg": 418.5937282229965,
+            "min": 2,
+            "med": 192,
+            "max": 3255,
+            "p(90)": 1187,
+            "thresholds": {
+                "p(95)<5000": false
+            }
+        },
+        "http_reqs": {
+            "count": 19865,
+            "rate": 29.838637420906824
+        },
+        "vus": {
+            "value": 1,
+            "min": 0,
+            "max": 120
+        },
+        "iteration_duration": {
+            "avg": 4685.417581887332,
+            "min": 2014.0648,
+            "med": 4540.4774,
+            "max": 11281.5719,
+            "p(90)": 6692.819240000001,
+            "p(95)": 7353.159589999998
+        },
+        "data_received": {
+            "count": 5794290092,
+            "rate": 8703434.239453353
+        },
+        "order_latency": {
+            "med": 315,
+            "max": 5886,
+            "p(90)": 1387.8000000000002,
+            "p(95)": 1974.199999999999,
+            "avg": 561.1164738731552,
+            "min": 3,
+            "thresholds": {
+                "p(95)<3000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 1428.1538199999989,
+            "avg": 372.7724830306432,
+            "min": 1.0337,
+            "med": 187.1066,
+            "max": 3906.2025,
+            "p(90)": 997.4171200000003
+        },
+        "business_conflict": {
+            "passes": 2080,
+            "fails": 5162,
+            "thresholds": {
+                "rate<0.05": true
+            },
+            "value": 0.2872134769400718
+        },
+        "http_req_blocked": {
+            "avg": 0.010525945129624964,
+            "min": 0,
+            "med": 0,
+            "max": 42.5261,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0
+        },
+        "unexpected_failure": {
+            "passes": 0,
+            "fails": 7242,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        }
+    },
+    "setup_data": {
+        "api": "http://localhost:8080/api/v1",
+        "startedAt": "2026-10-04T21:44:26.548Z"
+    }
+}

@@ -1,0 +1,136 @@
+# Render Blueprint - Free Tier Deployment
+# Backend: Node.js Web Service (free: 750 hrs/month, sleeps after 15min inactivity)
+# Database: PostgreSQL (free: 90 days, 1 GB, no backups)
+# 
+# DEPLOY:
+# 1. Push this repo to GitHub
+# 2. In Render Dashboard → New → Blueprint → Connect repo
+# 3. Set environment variables (see comments)
+# 4. Deploy
+
+services:
+  # PostgreSQL Database (Free Tier: 90 days, 1 GB, no backups, no PITR)
+  - type: pserv
+    name: rms-db
+    plan: free
+    databaseName: rms
+    user: rms_user
+    # ipAllowList: []  # Leave empty for Render internal access only
+    # postgresMajorVersion: 16  # Optional, defaults to latest
+
+  # Backend API (Free Tier: 750 hrs/month, sleeps after 15 min inactivity)
+  - type: web
+    name: rms-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run db:generate && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/v1/health
+    envVars:
+      # Required - set these in Render Dashboard (Environment tab)
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rms-db
+          property: connectionString
+      - key: JWT_SECRET
+        # Generate: openssl rand -base64 48
+        # Must be 32+ chars, NOT a placeholder
+        sync: false
+      - key: CORS_ORIGIN
+        # Comma-separated, NO wildcards in production
+        # Example: https://your-frontend.vercel.app
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: "8h"
+      - key: LOG_LEVEL
+        value: info
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX
+        value: "10"
+      - key: SENTRY_DSN
+        value: ""
+      - key: SENTRY_RELEASE
+        value: ""
+      # Novelty 2 - Kitchen Load (operational knobs)
+      - key: KITCHEN_LOAD_CAPACITY
+        value: "12"
+      - key: KITCHEN_SERVICE_TIME_MIN
+        value: "5"
+      - key: KITCHEN_ARRIVAL_WINDOW_MIN
+        value: "30"
+      - key: KITCHEN_ARRIVAL_BUCKETS
+        value: "8"
+      - key: KITCHEN_AVG_ITEMS_PER_ORDER
+        value: "2"
+      - key: KITCHEN_PREDICTION_HORIZONS_MIN
+        value: "10,20,30"
+      # Novelty 3 - Order Flow Intelligence
+      - key: FLOW_QUEUE_ELEVATED_MIN
+        value: "8"
+      - key: FLOW_QUEUE_DELAYED_MIN
+        value: "15"
+      - key: FLOW_PREPARATION_ELEVATED_MIN
+        value: "15"
+      - key: FLOW_PREPARATION_DELAYED_MIN
+        value: "25"
+      - key: FLOW_SERVING_ELEVATED_MIN
+        value: "5"
+      - key: FLOW_SERVING_DELAYED_MIN
+        value: "10"
+      - key: FLOW_SETTLEMENT_ELEVATED_MIN
+        value: "5"
+      - key: FLOW_SETTLEMENT_DELAYED_MIN
+        value: "10"
+      - key: FLOW_HISTORY_MIN_SAMPLES
+        value: "30"
+      - key: FLOW_HISTORY_MIN_MEDIAN_SECONDS
+        value: "60"
+      - key: FLOW_ALERTS_ENABLED
+        value: "true"
+      # Novelty 8 - Offline Sync
+      - key: IDEMPOTENCY_RETENTION_HOURS
+        value: "48"
+      - key: SYNC_MAX_OPERATIONS_PER_REQUEST
+        value: "25"
+    autoDeploy: true
+
+  # Frontend (Vercel deployment - not managed by Render)
+  # Deploy frontend separately to Vercel:
+  # 1. Import GitHub repo in Vercel
+  # 2. Framework: Vite
+  # 3. Build Command: npm run build
+  # 4. Output Directory: dist
+  # 5. Environment Variable: VITE_API_BASE_URL = https://rms-api.onrender.com/api/v1
+
+# NOTES:
+# 1. FREE TIER LIMITS:
+#    - Backend: 750 hrs/month, auto-sleeps after 15 min inactivity (cold start ~10-30s)
+#    - Database: 90 days, then AUTO-DELETED. Export data before expiry!
+#    - No custom domains on free static sites (but Vercel custom domains ARE free)
+#
+# 2. REQUIRED SECRETS (set in Render Dashboard → Environment):
+#    - JWT_SECRET: Generate with `openssl rand -base64 48` (48+ chars)
+#    - CORS_ORIGIN: Your Vercel frontend URL (e.g. https://your-app.vercel.app)
+#      - NO wildcards (*) in production
+#      - Must be HTTPS
+#
+# 3. DATABASE MIGRATIONS:
+#    - Run `npm run db:deploy` in Render Shell after first deploy
+#    - Or add to buildCommand: "npm run db:deploy"
+#
+# 4. FRONTEND DEPLOYMENT (Vercel):
+#    - Import repo in Vercel
+#    - Set VITE_API_BASE_URL = https://rms-api.onrender.com/api/v1
+#    - Vercel custom domains are FREE
+#
+# 5. COLD STARTS:
+#    - First request after sleep takes 10-30s
+#    - Consider upgrading to Starter plan ($7/mo) for always-on

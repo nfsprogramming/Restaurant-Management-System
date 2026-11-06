@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build and compiled output
+dist/
+**/dist/
+dist-ssr/
+**/dist-ssr/
+coverage/
+**/coverage/
+*.tsbuildinfo
+src/generated/
+**/src/generated/
+
+# Logs and PID files
+*.log
+*.err
+*.pid
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Environment and secrets (never commit actual secrets or local env files)
+.env
+.env.*
+.env.local
+*.env.local
+.env.*.local
+!.env.example
+!deploy/env.local.example
+!deploy/env.production.example
+
+# Test/review artifacts (regenerable)
+test-results/
+**/test-results/
+ui-audit/
+**/ui-audit/
+
+# Legacy Java compiled artifacts
+*.class
+*.jar
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo

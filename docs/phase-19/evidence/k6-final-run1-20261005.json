@@ -1,0 +1,355 @@
+{
+    "root_group": {
+        "groups": {
+            "S3 order creation": {
+                "groups": {},
+                "checks": {
+                        "available tables 200": {
+                            "name": "available tables 200",
+                            "path": "::S3 order creation::available tables 200",
+                            "id": "c9d02f3628788c3f50b56e1eb1e7b00e",
+                            "passes": 2509,
+                            "fails": 0
+                        },
+                        "order created": {
+                            "name": "order created",
+                            "path": "::S3 order creation::order created",
+                            "id": "32b9156e9a545c410b59b4456a50d690",
+                            "passes": 809,
+                            "fails": 833
+                        },
+                        "order created on retry": {
+                            "fails": 436,
+                            "name": "order created on retry",
+                            "path": "::S3 order creation::order created on retry",
+                            "id": "38e8b5b1885c0e93ddd26fca634bd708",
+                            "passes": 273
+                        }
+                    },
+                "name": "S3 order creation",
+                "path": "::S3 order creation",
+                "id": "0ce8aebcf201262dd7c33069bf754e30"
+            },
+            "S1 dashboard": {
+                "name": "S1 dashboard",
+                "path": "::S1 dashboard",
+                "id": "6fedffee767517283051027ec27c1f19",
+                "groups": {},
+                "checks": {
+                        "dashboard 200": {
+                            "id": "7b75fa55db5f15876ea6f37574e2df21",
+                            "passes": 1552,
+                            "fails": 0,
+                            "name": "dashboard 200",
+                            "path": "::S1 dashboard::dashboard 200"
+                        }
+                    }
+            },
+            "S2 menu browse": {
+                "id": "4b39c754f8c08d2e3755e196db6c5161",
+                "groups": {},
+                "checks": {
+                        "menu 200": {
+                            "path": "::S2 menu browse::menu 200",
+                            "id": "7193a1b318afe4ec8124b835228959ef",
+                            "passes": 1975,
+                            "fails": 0,
+                            "name": "menu 200"
+                        }
+                    },
+                "name": "S2 menu browse",
+                "path": "::S2 menu browse"
+            },
+            "S6 reports": {
+                "name": "S6 reports",
+                "path": "::S6 reports",
+                "id": "7103be11dc165d38c3fd7b9e78772e6d",
+                "groups": {},
+                "checks": {
+                        "login 200": {
+                            "fails": 0,
+                            "name": "login 200",
+                            "path": "::S6 reports::login 200",
+                            "id": "f4951ae9a6fc522f5795b75802ada494",
+                            "passes": 117
+                        },
+                        "sales report 200": {
+                            "name": "sales report 200",
+                            "path": "::S6 reports::sales report 200",
+                            "id": "a473deac2d4b68fe198ef156a7dbe032",
+                            "passes": 543,
+                            "fails": 0
+                        }
+                    }
+            },
+            "S5 billing payment": {
+                "name": "S5 billing payment",
+                "path": "::S5 billing payment",
+                "id": "1648271bb04fc9e96c9bc8ffa91794ab",
+                "groups": {},
+                "checks": {
+                        "orders list 200": {
+                            "passes": 1393,
+                            "fails": 0,
+                            "name": "orders list 200",
+                            "path": "::S5 billing payment::orders list 200",
+                            "id": "8647887f2bbaa0d6c8907143c984231e"
+                        },
+                        "bill 200": {
+                            "passes": 1393,
+                            "fails": 0,
+                            "name": "bill 200",
+                            "path": "::S5 billing payment::bill 200",
+                            "id": "c50fa0edae3ab76111b741b0456cdd89"
+                        },
+                        "payment ok or already paid": {
+                            "fails": 0,
+                            "name": "payment ok or already paid",
+                            "path": "::S5 billing payment::payment ok or already paid",
+                            "id": "9742f3ac46037adbb46e99b565742928",
+                            "passes": 1393
+                        }
+                    }
+            },
+            "S4 kitchen ops": {
+                "name": "S4 kitchen ops",
+                "path": "::S4 kitchen ops",
+                "id": "ebca85a1d938b152343e6d6687cc174c",
+                "groups": {},
+                "checks": {
+                        "kitchen queue 200": {
+                            "name": "kitchen queue 200",
+                            "path": "::S4 kitchen ops::kitchen queue 200",
+                            "id": "5161c62c487a09bee8e0a0230aee9fe7",
+                            "passes": 1505,
+                            "fails": 0
+                        },
+                        "status advance ok or raced": {
+                            "name": "status advance ok or raced",
+                            "path": "::S4 kitchen ops::status advance ok or raced",
+                            "id": "63c0b56c053799b0423630bd46102528",
+                            "passes": 1505,
+                            "fails": 0
+                        }
+                    }
+            },
+            "S7 notifications": {
+                "name": "S7 notifications",
+                "path": "::S7 notifications",
+                "id": "2aa4d7ffb2941ab5744e61d71a1ccc79",
+                "groups": {},
+                "checks": {
+                        "notifications 200": {
+                            "fails": 0,
+                            "name": "notifications 200",
+                            "path": "::S7 notifications::notifications 200",
+                            "id": "48672a21e422c0377773e09af0bd4561",
+                            "passes": 505
+                        },
+                        "read-all ok": {
+                            "id": "59ad8ef110593af0176bb17626f70ffe",
+                            "passes": 102,
+                            "fails": 0,
+                            "name": "read-all ok",
+                            "path": "::S7 notifications::read-all ok"
+                        }
+                    }
+            }
+        },
+        "checks": {
+            "login 200": {
+                "name": "login 200",
+                "path": "::login 200",
+                "id": "48b06dc5cde7f6ebb606ad7da726a2a5",
+                "passes": 120,
+                "fails": 0
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "metrics": {
+        "vus": {
+            "value": 1,
+            "min": 0,
+            "max": 120
+        },
+        "vus_max": {
+            "value": 120,
+            "min": 120,
+            "max": 120
+        },
+        "group_duration": {
+            "avg": 933.071438849929,
+            "min": 3.5144,
+            "med": 500.50205,
+            "max": 5959.5035,
+            "p(90)": 2510.386799999999,
+            "p(95)": 2886.236174999999
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_waiting": {
+            "p(90)": 690.093,
+            "p(95)": 929.43605,
+            "avg": 258.8081179355862,
+            "min": 0.6455,
+            "med": 138.07075,
+            "max": 2906.4341
+        },
+        "server_error": {
+            "passes": 0,
+            "fails": 7344,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "checks": {
+            "passes": 15694,
+            "fails": 1269,
+            "value": 0.9251901196722278
+        },
+        "payment_latency": {
+            "avg": 328.31658291457285,
+            "min": 3,
+            "med": 148,
+            "max": 2488,
+            "p(90)": 937.3999999999999,
+            "p(95)": 1288.7999999999977,
+            "thresholds": {
+                "p(95)<5000": false
+            }
+        },
+        "iteration_duration": {
+            "max": 10704.3234,
+            "p(90)": 6243.24191,
+            "p(95)": 6863.866144999999,
+            "avg": 4435.6582094870855,
+            "min": 2022.7018,
+            "med": 4367.52975
+        },
+        "unexpected_failure": {
+            "passes": 0,
+            "fails": 7344,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_reqs": {
+            "count": 20306,
+            "rate": 30.65950921989165
+        },
+        "http_req_receiving": {
+            "p(95)": 18.360775,
+            "avg": 3.9565038855510677,
+            "min": 0,
+            "med": 0,
+            "max": 791.0549,
+            "p(90)": 8.8097
+        },
+        "data_sent": {
+            "rate": 10207.780562974269,
+            "count": 6760682
+        },
+        "order_latency": {
+            "max": 4768,
+            "p(90)": 1046,
+            "p(95)": 1517,
+            "avg": 413.31093151850274,
+            "min": 2,
+            "med": 204,
+            "thresholds": {
+                "p(95)<3000": false
+            }
+        },
+        "business_conflict": {
+            "passes": 1778,
+            "fails": 5566,
+            "thresholds": {
+                "rate<0.05": true
+            },
+            "value": 0.2421023965141612
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 259.5621501241367,
+            "min": 0.6455,
+            "med": 133.83749999999998,
+            "max": 2906.9863,
+            "p(90)": 699.0972999999998,
+            "p(95)": 944.9871699999991
+        },
+        "http_req_blocked": {
+            "p(95)": 0,
+            "avg": 0.01032733182310647,
+            "min": 0,
+            "med": 0,
+            "max": 13.8001,
+            "p(90)": 0
+        },
+        "http_req_failed": {
+            "passes": 1778,
+            "fails": 18528,
+            "value": 0.08756032699694671
+        },
+        "data_received": {
+            "count": 4654759390,
+            "rate": 7028101.961690251
+        },
+        "http_req_sending": {
+            "avg": 0.01673471387767161,
+            "min": 0,
+            "med": 0,
+            "max": 6.0818,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "iterations": {
+            "count": 9982,
+            "rate": 15.071566090463826
+        },
+        "http_req_duration": {
+            "p(95)": 939.04515,
+            "avg": 262.7813565350151,
+            "min": 0.6455,
+            "med": 141.60225,
+            "max": 2906.9863,
+            "p(90)": 698.8097,
+            "thresholds": {
+                "p(99)<5000": false,
+                "p(95)<2000": false
+            }
+        },
+        "http_req_connecting": {
+            "avg": 0.0047957007780951464,
+            "min": 0,
+            "med": 0,
+            "max": 13.8001,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "dashboard_latency": {
+            "avg": 376.44821002386635,
+            "min": 57,
+            "med": 244,
+            "max": 2458,
+            "p(90)": 866,
+            "p(95)": 1114.6,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        }
+    },
+    "setup_data": {
+        "api": "http://localhost:8080/api/v1",
+        "startedAt": "2026-10-04T21:16:16.430Z"
+    }
+}
