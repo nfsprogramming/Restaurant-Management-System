@@ -1,0 +1,175 @@
+/* ============================================================
+   APP LEVEL COMPONENTS — unique utilities only
+   Shell layout tokens (app-shell / sidebar / topbar / auth /
+   mobile-nav / responsive grid) now live in unified index.css
+   (Obsidian tokens system) alongside pages.css consolidated
+   classes. App.css retains only:
+     • ApiStatus pill component
+     • center-page status pages (404/Unauthorized)
+     • notif helpers (read/unread styling)
+     • topbar__menu-btn mobile helper
+     • PRINT stylesheet (tax invoices & physical receipts)
+   ============================================================ */
+
+/* ---------------- API Status Pill (TopBar right) ---------------- */
+.api-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.api-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-dim);
+}
+.api-status--offline {
+  color: var(--color-red);
+  border-color: var(--color-border-strong);
+  background: var(--color-red-dim);
+}
+.api-status--offline .api-status__dot {
+  background-color: var(--color-red);
+  box-shadow: 0 0 0 3px var(--color-red-dim);
+}
+/* Offline-first extensions (Novelty 8): queued depth + manual sync pill */
+.api-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.api-status--sync {
+  color: var(--color-warning, var(--color-orange));
+  border-color: var(--color-border-strong);
+  cursor: pointer;
+}
+.api-status--sync:hover {
+  border-color: var(--color-orange);
+}
+
+/* ---------------- Notification read/unread helpers ---------------- */
+.notif--unread strong {
+  color: var(--color-text);
+}
+.notif__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background-color: var(--color-orange);
+  vertical-align: middle;
+}
+
+/* ---------------- topbar__menu-btn: hidden until mobile ---------------- */
+.topbar__menu-btn {
+  display: none;
+}
+@media (max-width: 639px) {
+  .topbar__menu-btn {
+    display: inline-flex;
+  }
+}
+
+/* ---------------- Center-page (StatusPages: 404 / Unauthorized) ---------------- */
+.center-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-24);
+  background-color: var(--color-bg);
+}
+.center-page__inner {
+  text-align: center;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+}
+.center-page__code {
+  font-size: 84px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(180deg, var(--color-orange), var(--color-red));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ============================================================
+   PRINT STYLESHEET — TAX INVOICES & PHYSICAL RECEIPTS
+   (Nothing in index.css should override this — print is
+   authoritative for hardcopy.)
+   ============================================================ */
+@media print {
+  body,
+  .app-shell,
+  .shell-main,
+  .shell-content {
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .sidebar,
+  .topbar,
+  .mobile-nav,
+  .status-bar,
+  .page-header__actions,
+  .btn,
+  button,
+  .bell,
+  .api-status,
+  .drawer,
+  .modal,
+  .overlay,
+  .command,
+  .toast-region {
+    display: none !important;
+  }
+
+  .panel,
+  .card {
+    background: #ffffff !important;
+    border: 1px solid #cccccc !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
+
+  .data-table,
+  .table {
+    color: #000000 !important;
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  .data-table th,
+  .data-table td {
+    border-bottom: 1px solid #dddddd !important;
+    color: #000000 !important;
+    padding: 8px !important;
+  }
+
+  .bill-row,
+  .bill-row strong,
+  .bill-row span {
+    color: #000000 !important;
+  }
+}

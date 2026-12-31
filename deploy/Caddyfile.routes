@@ -1,0 +1,61 @@
+# Shared site body — imported by Caddyfile (production) and Caddyfile.local.
+# Keep environment-specific bits (TLS, ACME, admin API) OUT of this file.
+#
+# Security headers for API/health responses are set by the backend itself
+# (backend-node/src/app.ts) — they are NOT duplicated here. Only static SPA
+# responses get headers from Caddy.
+
+encode zstd gzip
+
+# ---- API / health / docs -> backend ----
+# NOTE: /metrics is intentionally NOT proxied here. Prometheus scrapes the
+# backend container directly over the internal Docker network.
+route /api/* {
+	reverse_proxy backend:5000
+}
+route /api-docs* {
+	reverse_proxy backend:5000
+}
+route /health* {
+	reverse_proxy backend:5000
+}
+# Metrics are internal-only (Prometheus scrapes the container on the Docker
+# network). Explicit 404 so the SPA fallback never masks the route.
+route /metrics* {
+	respond 404
+}
+
+# ---- SPA (static files, fallback to index.html for client routes) ----
+route {
+	# Static-origin security headers (applies only to SPA responses)
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+	}
+
+	# HSTS only on real HTTPS (never sent over plain HTTP)
+	@tls_spa protocol https
+	header @tls_spa Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	# Cache policy: hashed assets immutable, HTML never cached
+	header / Cache-Control "no-cache, must-revalidate"
+	header /index.html Cache-Control "no-cache, must-revalidate"
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	header /*.js Cache-Control "public, max-age=31536000, immutable"
+	header /*.css Cache-Control "public, max-age=31536000, immutable"
+	header /index.html Cache-Control "no-cache, must-revalidate"
+
+	root * /srv/spa
+	try_files {path} /index.html
+	file_server
+}
+
+log {
+	output stdout
+	format json
+}

@@ -1,0 +1,202 @@
+// Restaurant Management System — Prisma schema.
+// Source of truth: backend/Main.java (Java console app) + docs/restaurant-management/04-DATABASE-SCHEMA.md
+// Faithfulness rules:
+//   - No timestamps / soft deletes on the Java-modeled tables (the Java model
+//     has none) — PHASE-2-DATABASE-VERIFICATION.md
+//   - EXCEPTION (Phase 11 NODE_NATIVE_ENHANCEMENT, doc 29 "notification
+//     storage"): the Notification table is a Node-native store — Java has no
+//     notification entity. It carries createdAt/readAt (a feed without
+//     timestamps is unusable) and is the ONLY timestamped table in the schema.
+//   - Money stored as Decimal(10,2)
+//   - Enum values are exactly the Java enum constants
+//   - Password column exists for Phase 3 (bcrypt hashes); Java stored plaintext (documented change)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Connection URL comes from prisma.config.ts (DATABASE_URL env var).
+}
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+  COMPLETED
+  CANCELLED
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  username      String         @unique
+  password      String
+  role          Role
+  notifications Notification[]
+  tokenVersion  Int            @default(0)
+  orders        Order[]
+  reservations  Reservation[]
+}
+
+/**
+ * In-app notification feed — NODE_NATIVE_ENHANCEMENT (doc 29 "notification
+ * storage"; Java has no notification entity — see PHASE-11-COMPATIBILITY-AUDIT).
+ * One row per (domain event, recipient). eventId + @@unique([eventId, userId])
+ * make dispatcher delivery idempotent (replays insert nothing new).
+ * No channel/status/priority columns: IN_APP is the only channel that exists.
+ */
+model Notification {
+  id        Int       @id @default(autoincrement())
+  eventId   String
+  userId    Int
+  type      String
+  title     String
+  message   String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  // Novelty 2 (predictive kitchen load): bounded-window aggregation over
+  // domain events (distinct order arrivals per time window) scans by
+  // (type, createdAt) instead of the whole feed.
+  @@index([type, createdAt])
+}
+
+model RestaurantTable {
+  tableNumber Int        @id
+  capacity    Int
+  status      TableStatus @default(AVAILABLE)
+  orders      Order[]
+  reservations Reservation[]
+}
+
+model MenuItem {
+  id         Int         @id @default(autoincrement())
+  name       String
+  category   String
+  price      Decimal     @db.Decimal(10, 2)
+  available  Boolean     @default(true)
+  orderItems OrderItem[]
+}
+
+model Order {
+  orderId     String      @id
+  tableNumber Int
+  status      OrderStatus @default(PENDING)
+  table       RestaurantTable @relation(fields: [tableNumber], references: [tableNumber])
+  items       OrderItem[]
+  payment     Payment?
+  customerId  Int?
+  customer    User?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([customerId])
+
+  @@index([tableNumber])
+  @@index([status])
+}
+
+model OrderItem {
+  id           Int       @id @default(autoincrement())
+  orderId      String
+  foodItemId   Int?
+  itemName     String
+  itemCategory String
+  itemPrice    Decimal   @db.Decimal(10, 2)
+  quantity     Int
+  subtotal     Decimal   @db.Decimal(10, 2)
+  order        Order     @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  foodItem     MenuItem? @relation(fields: [foodItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([foodItemId])
+}
+
+model Payment {
+  transactionId String        @id
+  orderId       String        @unique
+  amount        Decimal       @db.Decimal(10, 2)
+  method        PaymentMethod
+  handledBy     String?
+  createdAt     DateTime      @default(now())
+  order         Order         @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+}
+
+/**
+ * OFFLINE MUTATION IDEMPOTENCY (Novelty 8).
+ *
+ * When the network drops, the frontend queues a mutation with a client-generated
+ * key and replays it on reconnect. A flaky connection means the SAME mutation
+ * can legitimately arrive twice — the request may have committed before the
+ * response was lost.
+ *
+ * This table is the server half of that guarantee. The unique key makes a
+ * replay a no-op at the storage layer rather than a convention:
+ *
+ *   first insert  → mutation executes, response is recorded here
+ *   second insert → unique violation → service returns the STORED response
+ *
+ * The recorded response matters as much as the dedupe: a replayed "create
+ * order" must return the original order, not create a second one.
+ *
+ * NODE_NATIVE_ENHANCEMENT — the Java console has no offline queue and no
+ * idempotency concept, so this has no Java counterpart.
+ */
+model IdempotencyRecord {
+  /// Client-generated key, e.g. "offline-<uuid>". Globally unique.
+  key         String   @id
+  /// Which queued operation this was, e.g. "order.create".
+  operation   String
+  /// The authenticated user who originated it — replay must not cross users.
+  userId      Int
+  /// HTTP-ish status the original execution produced, replayed verbatim.
+  statusCode  Int
+  /// The original response body, replayed verbatim so the client converges.
+  response    Json
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model Reservation {
+  id         Int             @id @default(autoincrement())
+  tableNumber Int
+  userId     Int
+  guestName  String
+  guests     Int
+  startsAt   DateTime
+  status     String          @default("CONFIRMED")
+  createdAt  DateTime        @default(now())
+  table      RestaurantTable @relation(fields: [tableNumber], references: [tableNumber])
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tableNumber, startsAt])
+  @@index([userId])
+}

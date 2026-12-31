@@ -1,0 +1,249 @@
+# =============================================================================
+# Restaurant Management System — production / staging stack
+#
+# Usage:
+#   Production:   docker compose -p rms-prod     --env-file .env up -d
+#   Staging:      docker compose -p rms-staging  --env-file .env.staging up -d
+#   Local verify: docker compose -f docker-compose.yml -f docker-compose.local.yml \
+#                 -p rms-local --env-file .env.local up -d
+#
+# Migrations NEVER run automatically. Apply explicitly:
+#   docker compose run --rm migrate
+#
+# One-off ops:
+#   docker compose run --rm backup             # manual backup
+#   docker compose run --rm migrate db:status  # migration status
+# =============================================================================
+name: rms
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # --------------------------------------------------------------------------
+  # Edge: TLS termination, HTTP->HTTPS redirect, SPA static, API reverse proxy
+  # --------------------------------------------------------------------------
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      # Caddy's `email` option cannot be empty (parse error) — localhost runs
+      # without ACME anyway; production env files must set a real address.
+      ACME_EMAIL: ${ACME_EMAIL:-admin@localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.routes:/etc/caddy/Caddyfile.routes:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      # Production SPA artifact (built by CI, see deploy/README.md)
+      - ${SPA_DIST:-../frontend/dist}:/srv/spa:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [rms]
+    logging: *default-logging
+    labels:
+      app.rms/component: edge
+
+  # --------------------------------------------------------------------------
+  # Backend API (production build; secrets injected at start, never in image)
+  # --------------------------------------------------------------------------
+  backend:
+    build:
+      context: ../backend
+      target: runtime
+    image: rms-backend:${IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required (secret store)}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (secret store)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_STAFF_PASSWORD: ${SEED_STAFF_PASSWORD:-}
+      SEED_CUSTOMER_PASSWORD: ${SEED_CUSTOMER_PASSWORD:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be an explicit origin (no wildcard in production)}
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-900000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-10}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-} # optional: empty = error tracking disabled
+      SENTRY_RELEASE: ${IMAGE_TAG:-unknown}
+    expose:
+      - "5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [rms]
+    logging: *default-logging
+    labels:
+      app.rms/component: api
+
+  # --------------------------------------------------------------------------
+  # PostgreSQL (NOT published to the host in production; local override does)
+  # --------------------------------------------------------------------------
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (secret store)}
+      POSTGRES_DB: ${POSTGRES_DB:-rms}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [rms]
+    logging: *default-logging
+    labels:
+      app.rms/component: database
+
+  # --------------------------------------------------------------------------
+  # One-off: migrations (explicit only — never part of app startup)
+  # --------------------------------------------------------------------------
+  migrate:
+    build:
+      context: ../backend
+      target: migrate
+    image: rms-migrate:${IMAGE_TAG:-1.0.0}
+    profiles: [ops]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required (secret store)}
+      # Seed scripts import the app config module, which validates JWT_SECRET
+      # at load time — migrate/seed one-offs therefore need it too.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (secret store)}
+    command: ["npx", "prisma", "migrate", "deploy"]
+    networks: [rms]
+    restart: "no"
+
+  # --------------------------------------------------------------------------
+  # One-off + scheduled backups: pg_dump -> volume, rotated, optional off-box copy
+  # --------------------------------------------------------------------------
+  backup:
+    image: postgres:17-alpine
+    profiles: [ops]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required (secret store)}
+      PGDATABASE: ${POSTGRES_DB:-rms}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-4}
+      BACKUP_REMOTE_TARGET: ${BACKUP_REMOTE_TARGET:-} # optional rclone/s3 target
+      BACKUP_REMOTE_CREDENTIALS: ${BACKUP_REMOTE_CREDENTIALS:-} # secret store
+      METRIC_DIR: /metrics-out
+    volumes:
+      - pg_backups:/backups
+      - backup_metrics:/metrics-out
+      - ./backup/backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh"]
+    networks: [rms]
+    restart: "no"
+    labels:
+      app.rms/component: backup
+
+  # --------------------------------------------------------------------------
+  # Monitoring stack (enable with --profile monitoring)
+  # --------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    networks: [rms]
+    logging: *default-logging
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    profiles: [monitoring]
+    # The upstream image has no --config.expand-env flag; render ${VAR:-default}
+    # webhook placeholders from the container environment here instead.
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      CRITICAL_WEBHOOK_URL: ${CRITICAL_WEBHOOK_URL:-}
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager-entrypoint.sh:/etc/alertmanager/entrypoint.sh:ro
+    networks: [rms]
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin} # override via secret store in production
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dashboards-provider:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [rms]
+    logging: *default-logging
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    profiles: [monitoring]
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/var/lib/node-exporter/textfile
+    volumes:
+      - /:/host:ro,rslave
+      - backup_metrics:/var/lib/node-exporter/textfile:ro
+    networks: [rms]
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    profiles: [monitoring]
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks: [rms]
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    profiles: [monitoring]
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-rms}?sslmode=disable
+    networks: [rms]
+
+networks:
+  rms:
+    driver: bridge
+
+volumes:
+  pg_data:
+  pg_backups:
+  backup_metrics:
+  caddy_data:
+  caddy_config:
+  prometheus_data:
+  grafana_data:

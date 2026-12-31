@@ -1,0 +1,57 @@
+# =============================================================================
+# LOCAL VERIFICATION Prometheus config — used by docker-compose.local.yml.
+#
+# Same as prometheus.yml minus the two jobs that assume a Linux production
+# host / a TLS edge:
+#   * node         -> node-exporter needs host rootfs propagation (unsupported
+#                     on Docker Desktop for Windows); host alerts are prod-only.
+#   * blackbox-tls -> Caddyfile.local runs with `auto_https off` (no listener
+#                     on 443), so a TLS probe would be a false alarm locally.
+# =============================================================================
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: rms-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:5000"]
+
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://backend:5000/health
+          - http://backend:5000/health/ready
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  # Alertmanager self-metrics (AlertmanagerNotDelivering rule)
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

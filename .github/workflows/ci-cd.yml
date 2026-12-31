@@ -1,0 +1,279 @@
+# =============================================================================
+# Restaurant Management System — CI/CD pipeline
+#
+# PR → Lint → Typecheck → Tests → Security → Build → Docker →
+#      Deploy Staging → Smoke → [manual approval] → Production → Smoke
+#
+# Deployment jobs are guarded by environment secrets; they no-op with a clear
+# notice until a self-hosted runner / target environment is configured.
+# Never stores secrets in the repository (PHASE-19-SECRET-REMEDIATION.md).
+# =============================================================================
+name: CI/CD
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: "Deploy target"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "20.19.0"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1 + 2 + 3: backend lint / typecheck / unit+integration tests
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-password-not-a-secret
+          POSTGRES_DB: rms_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d rms_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run: { working-directory: backend }
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://ci:ci-password-not-a-secret@localhost:5432/rms_ci?schema=public
+      JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123456789abcdef
+      CORS_ORIGIN: http://localhost:5173
+      LOG_LEVEL: silent
+      BCRYPT_ROUNDS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm test
+
+  # ---------------------------------------------------------------------------
+  # 4 + 5 + 6: frontend lint / typecheck / tests / production build
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          # Public runtime config baked into the bundle (not a secret).
+          # Matches the Caddy reverse-proxy path used in every environment.
+          VITE_API_BASE_URL: /api/v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # 7: security (dependency audit; fails on HIGH/CRITICAL in production deps)
+  # ---------------------------------------------------------------------------
+  security:
+    name: Security (dependency audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Audit production dependencies (backend)
+        working-directory: backend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit production dependencies (frontend)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan (git history must stay clean)
+        run: |
+          set -euo pipefail
+          # Allowlist: documented placeholders and the scan command as quoted in docs.
+          ALLOW='USER:PASSWORD|user:pass@|postgres:postgres@localhost|test:test@|\.env\.example|local-only-not-a-secret|ci-password-not-a-secret|\*\*\*\*|git log --all -p \| grep'
+          if git log --all -p | grep -E "JWT_SECRET\s*=\s*[A-Za-z0-9]{32,}|postgresql://[^:]+:[^@]+@[^ ]+" | grep -vE "$ALLOW"; then
+            echo "::error::Potential secret found in git history"
+            exit 1
+          fi
+          echo "No secrets detected in git history"
+
+  # ---------------------------------------------------------------------------
+  # 8 + 9: container images + compose config validation
+  # ---------------------------------------------------------------------------
+  docker:
+    name: Docker build + compose validation
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Validate compose configuration
+        run: |
+          cp deploy/env.local.example deploy/.env.ci
+          docker compose -f deploy/docker-compose.yml --env-file deploy/.env.ci config --quiet
+          docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml --env-file deploy/.env.ci config --quiet
+      - name: Build backend image (runtime target)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          target: runtime
+          push: false
+          tags: rms-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build backend image (migrate target)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          target: migrate
+          push: false
+          tags: rms-migrate:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build frontend artifact image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          target: runtime
+          push: false
+          tags: rms-frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # 10 + 11: staging deploy + smoke (requires STAGING_* environment secrets)
+  # ---------------------------------------------------------------------------
+  deploy-staging:
+    name: Deploy staging + smoke test
+    runs-on: ubuntu-latest
+    needs: [docker, security]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'staging'
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify staging target is configured
+        id: guard
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+        run: |
+          if [ -z "${STAGING_HOST:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Staging environment not configured (STAGING_HOST secret absent) — skipping deploy. See PHASE-19-PRODUCTION-RUNBOOK.md §DEPLOY."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to staging
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && printf '%s\n' "$STAGING_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh -o StrictHostKeyChecking=accept-new "$STAGING_HOST" \
+            'cd /srv/rms && docker compose --profile ops pull && docker compose up -d && docker compose run --rm migrate'
+      - name: Staging smoke test
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          STAGING_BASE_URL: ${{ secrets.STAGING_BASE_URL }}
+        run: |
+          set -euo pipefail
+          curl -fsS "$STAGING_BASE_URL/health" >/dev/null
+          curl -fsS "$STAGING_BASE_URL/health/ready" >/dev/null
+          curl -fsS "$STAGING_BASE_URL/" | grep -q '<div id="root">'
+          echo "staging smoke OK"
+
+  # ---------------------------------------------------------------------------
+  # 12 + 13: manual approval gate → production deploy + smoke
+  # ---------------------------------------------------------------------------
+  deploy-production:
+    name: Deploy production (requires approval)
+    runs-on: ubuntu-latest
+    needs: [docker, security]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'production'
+    environment:
+      name: production
+      url: https://${{ secrets.PRODUCTION_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production target is configured
+        id: guard
+        env:
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+        run: |
+          if [ -z "${PRODUCTION_HOST:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Production environment not configured (PRODUCTION_HOST secret absent) — skipping deploy."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Backup gate: never migrate without a fresh backup
+      - name: Take pre-deploy backup
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && printf '%s\n' "$PRODUCTION_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh -o StrictHostKeyChecking=accept-new "$PRODUCTION_HOST" \
+            'cd /srv/rms && docker compose --profile ops run --rm backup'
+      - name: Deploy to production
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          ssh -o StrictHostKeyChecking=accept-new "$PRODUCTION_HOST" \
+            'cd /srv/rms && docker compose pull && docker compose up -d --remove-orphans'
+      - name: Production smoke test
+        if: steps.guard.outputs.configured == 'true'
+        env:
+          PRODUCTION_BASE_URL: ${{ secrets.PRODUCTION_BASE_URL }}
+        run: |
+          set -euo pipefail
+          curl -fsS "$PRODUCTION_BASE_URL/health" >/dev/null
+          curl -fsS "$PRODUCTION_BASE_URL/health/ready" >/dev/null
+          curl -fsS -o /dev/null -w '%{http_code}' "$PRODUCTION_BASE_URL/" | grep -q '200'
+          echo "production smoke OK"
