@@ -1,0 +1,63 @@
+# Render Blueprint — Backend API + PostgreSQL
+# Frontend deploys separately to Vercel (see frontend/vercel.json and README.md).
+
+databases:
+  - name: rms-db
+    plan: free
+    databaseName: rms
+    user: rms_user
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: rms-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build && npm run db:deploy
+    startCommand: npm run start
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rms-db
+          property: connectionString
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: JWT_EXPIRES_IN
+        value: "8h"
+      - key: LOG_LEVEL
+        value: info
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX
+        value: "10"
+      - key: API_RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: API_RATE_LIMIT_MAX
+        value: "300"
+      - key: ENABLE_API_DOCS
+        value: "false"
+      - key: METRICS_TOKEN
+        sync: false
+      - key: SENTRY_DSN
+        value: ""
+      - key: SENTRY_RELEASE
+        value: ""
+      - key: FLOW_ALERTS_ENABLED
+        value: "true"
+      - key: IDEMPOTENCY_RETENTION_HOURS
+        value: "48"
+      - key: SYNC_MAX_OPERATIONS_PER_REQUEST
+        value: "25"

@@ -1,0 +1,2 @@
+time="2026-10-05T03:25:32+05:30" level=info msg="load test finished; started at 2026-10-04T21:44:26.548Z, api http://localhost:8080/api/v1" source=console
+time="2026-10-05T03:25:32+05:30" level=error msg="thresholds on metrics 'business_conflict' have been crossed"

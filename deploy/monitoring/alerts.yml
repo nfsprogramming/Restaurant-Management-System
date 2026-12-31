@@ -1,0 +1,175 @@
+# =============================================================================
+# Restaurant Management System — Prometheus alert rules
+#
+# Design rules:
+#   * every alert has a documented response (PHASE-19-PRODUCTION-RUNBOOK.md)
+#   * no noisy alerts: rates are sustained-window, not instantaneous
+#   * severity: critical (page) / warning (business hours) / info
+# =============================================================================
+groups:
+  - name: rms-availability
+    rules:
+      - alert: ApiDown
+        expr: up{job="rms-backend"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "Backend API target unreachable"
+          description: "Prometheus cannot scrape backend:5000/metrics for 2m."
+          runbook: "RUNBOOK §API-FAILURE"
+
+      - alert: ReadinessFailing
+        expr: probe_success{job="blackbox-http",instance=~".*/health/ready"} == 0
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "/health/ready returning non-2xx"
+          description: "Readiness failing for 3m — typically DB unreachable or shutting down."
+          runbook: "RUNBOOK §API-FAILURE"
+
+      - alert: Http5xxSpike
+        expr: |
+          sum(rate(rms_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(rms_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "5xx rate above 5% for 5 minutes"
+          description: "More than 1 in 20 requests failing."
+          runbook: "RUNBOOK §API-FAILURE"
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(rms_http_request_duration_seconds_bucket[5m])) by (le)) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "API P95 latency above 1s for 10 minutes"
+          runbook: "RUNBOOK §PERFORMANCE"
+
+  - name: rms-resources
+    rules:
+      - alert: MemoryExhaustion
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.10
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Host below 10% free memory"
+          runbook: "RUNBOOK §HOST-RESOURCE"
+
+      - alert: DiskPressure
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes) < 0.15
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: "Filesystem below 15% free (log/backup growth likely)"
+          runbook: "RUNBOOK §HOST-RESOURCE"
+
+      - alert: ProcessMemoryGrowth
+        expr: process_resident_memory_bytes{job="rms-backend"} > 1.5e9
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Backend RSS above 1.5GB — possible leak"
+          runbook: "RUNBOOK §API-FAILURE"
+
+      - alert: ProcessRestarts
+        expr: changes(process_start_time_seconds{job="rms-backend"}[15m]) > 2
+        labels: {severity: warning}
+        annotations:
+          summary: "Backend restarted more than twice in 15 minutes"
+          runbook: "RUNBOOK §API-FAILURE"
+
+  - name: rms-database
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "PostgreSQL exporter reports DB down"
+          runbook: "RUNBOOK §DB-FAILURE"
+
+      - alert: PostgresConnectionSaturation
+        expr: |
+          pg_stat_database_numbackends{datname=~".+"}
+            / clamp_min(pg_settings_max_connections, 1) > 0.85
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Postgres connections above 85% of max"
+          runbook: "RUNBOOK §DB-FAILURE"
+
+      - alert: PostgresDeadlocks
+        expr: increase(pg_stat_database_deadlocks[15m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Deadlocks detected in last 15 minutes"
+          runbook: "RUNBOOK §DB-FAILURE"
+
+  - name: rms-backup
+    rules:
+      - alert: BackupMissing
+        # 26h grace: nightly backup at 02:17 UTC must have completed by 04:00
+        expr: time() - rms_backup_last_success_timestamp_seconds > 93600
+        for: 30m
+        labels: {severity: critical}
+        annotations:
+          summary: "No successful backup in the last 26 hours"
+          description: "A silently failing backup is not a backup."
+          runbook: "RUNBOOK §BACKUP-FAILURE"
+
+      - alert: BackupJobFailing
+        expr: rms_backup_last_run_failed == 1
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Most recent backup run exited non-zero"
+          runbook: "RUNBOOK §BACKUP-FAILURE"
+
+  - name: rms-edge
+    rules:
+      - alert: TlsCertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 24 * 3600
+        labels: {severity: warning}
+        annotations:
+          summary: "TLS certificate expires in under 14 days"
+          description: "Caddy renews automatically at ~30d; verify ACME is working."
+          runbook: "RUNBOOK §TLS"
+
+      - alert: TlsCertificateExpired
+        expr: probe_ssl_earliest_cert_expiry - time() < 0
+        labels: {severity: critical}
+        annotations:
+          summary: "TLS certificate EXPIRED"
+          runbook: "RUNBOOK §TLS"
+
+      - alert: EdgeProbeFailing
+        expr: probe_success{job="blackbox-http"} == 0
+        for: 3m
+        labels: {severity: critical}
+        annotations:
+          summary: "Edge probe failing"
+          runbook: "RUNBOOK §FRONTEND-FAILURE"
+
+  - name: rms-alerting-health
+    rules:
+      # Dead man's switch: if the BackupMissing/ApiDown alerts stop being
+      # evaluated (Prometheus down or config broken), this fires via
+      # Alertmanager 'none' receiver after silence expiry.
+      # `max without (type)`: the self-metric carries a `type` label
+      # ("float" / "histogram") since Prometheus 2.55 — the histogram series
+      # never increments, so a bare rate() == 0 would fire permanently.
+      - alert: PrometheusNotScraping
+        expr: max without (type) (rate(prometheus_tsdb_head_samples_appended_total[5m])) == 0
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Prometheus appended no samples for 10m"
+          runbook: "RUNBOOK §OBSERVABILITY"
+
+      - alert: AlertmanagerNotDelivering
+        expr: alertmanager_notifications_failed_total > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "Alertmanager failing to deliver notifications"
+          runbook: "RUNBOOK §OBSERVABILITY"

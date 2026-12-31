@@ -1,0 +1,51 @@
+# Local verification overlay — NEVER used in production.
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml \
+#     -p rms-local --env-file .env.local up -d
+#
+# Adds: edge HTTP on 8080 so smoke/E2E/load tests can run from the host
+# against a production-identical build.
+#
+# NOTE: PostgreSQL is deliberately NOT published here either — the dev
+# container (rms-postgres) already owns host port 5432. Run DB tools inside
+# the stack instead:
+#   docker compose exec db psql -U rms_local -d rms_local
+#   docker compose --profile ops run --rm backup
+services:
+  caddy:
+    # !override replaces the base 80/443 bindings so a local run never needs
+    # privileged/possibly-occupied ports.
+    ports: !override
+      - "8080:80"
+    environment: !override
+      DOMAIN: localhost
+    volumes: !override
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile.routes:/etc/caddy/Caddyfile.routes:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - ${SPA_DIST:-../frontend/dist}:/srv/spa:ro
+
+  # Monitoring stack is opt-in (`--profile monitoring`) and binds to loopback
+  # only in local verification — production leaves these unpublished behind a
+  # private network / VPN.
+  prometheus:
+    ports:
+      - "127.0.0.1:9090:9090"
+    # Local config drops the node-exporter + TLS probe jobs (Docker Desktop
+    # cannot mount the host rootfs with rslave propagation; Caddyfile.local
+    # serves no TLS).
+    volumes: !override
+      - ./monitoring/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+  alertmanager:
+    ports:
+      - "127.0.0.1:9093:9093"
+    environment:
+      ALERT_WEBHOOK_URL: "http://host.docker.internal:9094"
+      CRITICAL_WEBHOOK_URL: "http://host.docker.internal:9094"
+  grafana:
+    ports:
+      - "127.0.0.1:3000:3000"
+  # Host metrics need a Linux host; node-exporter is prod-only.
+  node-exporter: !reset null

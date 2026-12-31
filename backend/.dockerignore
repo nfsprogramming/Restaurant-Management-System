@@ -1,0 +1,13 @@
+.git
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+*.log
+*.err
+*.pid
+tests
+.DS_Store
+Thumbs.db

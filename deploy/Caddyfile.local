@@ -1,0 +1,18 @@
+# Local verification edge configuration — NEVER used in production.
+# auto_https off: no ACME on localhost, no HTTP->HTTPS redirect (host tests
+# run over plain http://localhost:8080).
+
+{
+	auto_https off
+	admin off
+	log {
+		output stdout
+		format json
+	}
+}
+
+# http:// scheme (not just a hostname) forces the HTTP listener on :80 with
+# no TLS and no redirect.
+http://localhost {
+	import Caddyfile.routes
+}

@@ -1,0 +1,355 @@
+{
+    "metrics": {
+        "unexpected_failure": {
+            "passes": 0,
+            "fails": 7152,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_req_failed": {
+            "passes": 1813,
+            "fails": 18008,
+            "value": 0.09146864436708542
+        },
+        "vus_max": {
+            "max": 120,
+            "value": 120,
+            "min": 120
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 0.5048,
+            "med": 143.24835000000002,
+            "max": 5587.6492,
+            "p(90)": 923.8093800000001,
+            "p(95)": 1310.0308699999998,
+            "avg": 335.29647064637777
+        },
+        "vus": {
+            "min": 0,
+            "max": 120,
+            "value": 1
+        },
+        "server_error": {
+            "passes": 0,
+            "fails": 7152,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_waiting": {
+            "max": 5587.6492,
+            "p(90)": 904.6994,
+            "p(95)": 1282.0896,
+            "avg": 334.32825598607405,
+            "min": 0.5048,
+            "med": 149.7511
+        },
+        "iterations": {
+            "count": 9584,
+            "rate": 14.4715977284499
+        },
+        "http_req_blocked": {
+            "avg": 0.01147594470511074,
+            "min": 0,
+            "med": 0,
+            "max": 19.9498,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "data_sent": {
+            "count": 6601594,
+            "rate": 9968.240059948715
+        },
+        "data_received": {
+            "count": 5317101287,
+            "rate": 8028688.533690237
+        },
+        "group_duration": {
+            "min": 3.6968,
+            "med": 621.931,
+            "max": 9641.5718,
+            "p(90)": 2786.8837200000003,
+            "p(95)": 3253.2704450000015,
+            "avg": 1113.8738286414834
+        },
+        "order_latency": {
+            "p(90)": 1260.800000000002,
+            "p(95)": 1801.2000000000003,
+            "avg": 489.77858053548664,
+            "min": 3,
+            "med": 240,
+            "max": 7457,
+            "thresholds": {
+                "p(95)<3000": false
+            }
+        },
+        "http_req_sending": {
+            "min": 0,
+            "med": 0,
+            "max": 12.1071,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.016410024721255217
+        },
+        "iteration_duration": {
+            "p(95)": 7239.418465000001,
+            "avg": 4621.1401729549325,
+            "min": 2023.018,
+            "med": 4491.4892,
+            "max": 12844.265,
+            "p(90)": 6607.62459
+        },
+        "http_req_duration": {
+            "avg": 339.6705158014217,
+            "min": 0.5048,
+            "med": 155.5048,
+            "max": 5587.6492,
+            "p(90)": 914.8739,
+            "p(95)": 1294.9267,
+            "thresholds": {
+                "p(95)<2000": false,
+                "p(99)<5000": false
+            }
+        },
+        "http_req_receiving": {
+            "avg": 5.325849790626094,
+            "min": 0,
+            "med": 0,
+            "max": 584.1748,
+            "p(90)": 13.6138,
+            "p(95)": 27.654
+        },
+        "checks": {
+            "passes": 15438,
+            "fails": 1235,
+            "value": 0.9259281473040245
+        },
+        "payment_latency": {
+            "avg": 396.69077637690776,
+            "min": 3,
+            "med": 110,
+            "max": 5135,
+            "p(90)": 1178.4000000000005,
+            "p(95)": 1693.9000000000003,
+            "thresholds": {
+                "p(95)<5000": false
+            }
+        },
+        "http_reqs": {
+            "rate": 29.92920894987536,
+            "count": 19821
+        },
+        "dashboard_latency": {
+            "max": 3676,
+            "p(90)": 1215.5,
+            "p(95)": 1607.25,
+            "avg": 487.1299582463466,
+            "min": 70,
+            "med": 264.5,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_connecting": {
+            "avg": 0.004649432420160434,
+            "min": 0,
+            "med": 0,
+            "max": 12.8172,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "business_conflict": {
+            "passes": 1812,
+            "fails": 5340,
+            "thresholds": {
+                "rate<0.05": true
+            },
+            "value": 0.2533557046979866
+        }
+    },
+    "setup_data": {
+        "api": "http://localhost:8080/api/v1",
+        "startedAt": "2026-10-04T21:31:48.950Z"
+    },
+    "root_group": {
+        "groups": {
+            "S1 dashboard": {
+                "name": "S1 dashboard",
+                "path": "::S1 dashboard",
+                "id": "6fedffee767517283051027ec27c1f19",
+                "groups": {},
+                "checks": {
+                        "dashboard 200": {
+                            "id": "7b75fa55db5f15876ea6f37574e2df21",
+                            "passes": 1467,
+                            "fails": 0,
+                            "name": "dashboard 200",
+                            "path": "::S1 dashboard::dashboard 200"
+                        }
+                    }
+            },
+            "S5 billing payment": {
+                "checks": {
+                    "orders list 200": {
+                        "name": "orders list 200",
+                        "path": "::S5 billing payment::orders list 200",
+                        "id": "8647887f2bbaa0d6c8907143c984231e",
+                        "passes": 1509,
+                        "fails": 0
+                    },
+                    "bill 200": {
+                        "fails": 0,
+                        "name": "bill 200",
+                        "path": "::S5 billing payment::bill 200",
+                        "id": "c50fa0edae3ab76111b741b0456cdd89",
+                        "passes": 1507
+                    },
+                    "payment ok or already paid": {
+                        "passes": 1507,
+                        "fails": 0,
+                        "name": "payment ok or already paid",
+                        "path": "::S5 billing payment::payment ok or already paid",
+                        "id": "9742f3ac46037adbb46e99b565742928"
+                    }
+                },
+                "name": "S5 billing payment",
+                "path": "::S5 billing payment",
+                "id": "1648271bb04fc9e96c9bc8ffa91794ab",
+                "groups": {}
+            },
+            "S2 menu browse": {
+                "path": "::S2 menu browse",
+                "id": "4b39c754f8c08d2e3755e196db6c5161",
+                "groups": {},
+                "checks": {
+                        "menu 200": {
+                            "name": "menu 200",
+                            "path": "::S2 menu browse::menu 200",
+                            "id": "7193a1b318afe4ec8124b835228959ef",
+                            "passes": 1956,
+                            "fails": 0
+                        }
+                    },
+                "name": "S2 menu browse"
+            },
+            "S3 order creation": {
+                "path": "::S3 order creation",
+                "id": "0ce8aebcf201262dd7c33069bf754e30",
+                "groups": {},
+                "checks": {
+                        "available tables 200": {
+                            "id": "c9d02f3628788c3f50b56e1eb1e7b00e",
+                            "passes": 2348,
+                            "fails": 0,
+                            "name": "available tables 200",
+                            "path": "::S3 order creation::available tables 200"
+                        },
+                        "order created": {
+                            "name": "order created",
+                            "path": "::S3 order creation::order created",
+                            "id": "32b9156e9a545c410b59b4456a50d690",
+                            "passes": 847,
+                            "fails": 799
+                        },
+                        "order created on retry": {
+                            "name": "order created on retry",
+                            "path": "::S3 order creation::order created on retry",
+                            "id": "38e8b5b1885c0e93ddd26fca634bd708",
+                            "passes": 272,
+                            "fails": 435
+                        }
+                    },
+                "name": "S3 order creation"
+            },
+            "S4 kitchen ops": {
+                "name": "S4 kitchen ops",
+                "path": "::S4 kitchen ops",
+                "id": "ebca85a1d938b152343e6d6687cc174c",
+                "groups": {},
+                "checks": {
+                        "kitchen queue 200": {
+                            "name": "kitchen queue 200",
+                            "path": "::S4 kitchen ops::kitchen queue 200",
+                            "id": "5161c62c487a09bee8e0a0230aee9fe7",
+                            "passes": 1378,
+                            "fails": 0
+                        },
+                        "status advance ok or raced": {
+                            "name": "status advance ok or raced",
+                            "path": "::S4 kitchen ops::status advance ok or raced",
+                            "id": "63c0b56c053799b0423630bd46102528",
+                            "passes": 1376,
+                            "fails": 0
+                        }
+                    }
+            },
+            "S6 reports": {
+                "name": "S6 reports",
+                "path": "::S6 reports",
+                "id": "7103be11dc165d38c3fd7b9e78772e6d",
+                "groups": {},
+                "checks": {
+                        "login 200": {
+                            "name": "login 200",
+                            "path": "::S6 reports::login 200",
+                            "id": "f4951ae9a6fc522f5795b75802ada494",
+                            "passes": 113,
+                            "fails": 1
+                        },
+                        "sales report 200": {
+                            "name": "sales report 200",
+                            "path": "::S6 reports::sales report 200",
+                            "id": "a473deac2d4b68fe198ef156a7dbe032",
+                            "passes": 449,
+                            "fails": 0
+                        }
+                    }
+            },
+            "S7 notifications": {
+                "groups": {},
+                "checks": {
+                        "notifications 200": {
+                            "name": "notifications 200",
+                            "path": "::S7 notifications::notifications 200",
+                            "id": "48672a21e422c0377773e09af0bd4561",
+                            "passes": 476,
+                            "fails": 0
+                        },
+                        "read-all ok": {
+                            "name": "read-all ok",
+                            "path": "::S7 notifications::read-all ok",
+                            "id": "59ad8ef110593af0176bb17626f70ffe",
+                            "passes": 113,
+                            "fails": 0
+                        }
+                    },
+                "name": "S7 notifications",
+                "path": "::S7 notifications",
+                "id": "2aa4d7ffb2941ab5744e61d71a1ccc79"
+            }
+        },
+        "checks": {
+            "login 200": {
+                "id": "48b06dc5cde7f6ebb606ad7da726a2a5",
+                "passes": 120,
+                "fails": 0,
+                "name": "login 200",
+                "path": "::login 200"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}
